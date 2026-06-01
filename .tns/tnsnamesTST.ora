@@ -1,0 +1,60 @@
+EPWVST01 =
+  (DESCRIPTION=
+    (ADDRESS=
+      (PROTOCOL=TCP)
+      (HOST=sldboazu2059.basis.lan)
+      (PORT=1521)
+    )
+    (CONNECT_DATA=
+      (SERVER=dedicated)
+      (SERVICE_NAME=EPWVST01.amsterdam.nl)
+    )
+  )
+
+EPGIST31,VROP1 =
+  (DESCRIPTION =
+    (ADDRESS = (PROTOCOL = TCP)(HOST = sldboazu2063.basis.lan)(PORT=1521))
+    (CONNECT_DATA = (UR = A)(SERVICE_NAME = epgist31.amsterdam.nl))
+  )
+
+EPHPST01,HPS =
+  (DESCRIPTION =
+    (ADDRESS = (PROTOCOL = TCP)(HOST = sldboazu2051.basis.lan)(PORT = 1521))
+    (CONNECT_DATA =
+      (SERVER = dedicated)
+      (SERVICE_NAME = ephpst01.amsterdam.nl)
+    )
+  )
+
+EPHMST01,HERMES =
+  (DESCRIPTION =
+    (ADDRESS = (PROTOCOL = TCP)(HOST = sldboazu2050.basis.lan)(PORT = 1521))
+    (CONNECT_DATA = (UR = A)(SERVICE_NAME = ephmst01.amsterdam.nl))
+  )
+
+EPNIST01 =
+  (DESCRIPTION=
+    (ADDRESS=
+      (PROTOCOL=TCP)
+      (HOST=sldboazu2057.basis.lan)
+      (PORT=1521)
+    )
+    (CONNECT_DATA=
+      (SERVER=dedicated)
+      (SERVICE_NAME=EPNIST01.amsterdam.nl)
+    )
+  )
+
+EPDOCT01 =
+  (DESCRIPTION=
+    (ADDRESS=
+      (PROTOCOL=TCP)
+      (HOST=sldboazu2061.basis.lan)
+      (PORT=1521)
+    )
+    (CONNECT_DATA=
+      (SERVER=dedicated)
+      (SERVICE_NAME=EPDOCT01.amsterdam.nl)
+    )
+  )
+

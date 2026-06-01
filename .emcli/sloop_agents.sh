@@ -1,0 +1,12 @@
+emcli delete_target -name=sldboazu2038.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu2064.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu2065.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu2029.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu1154.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu2063.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu2009.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu2046.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu2018.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu2048.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu1112.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async
+emcli delete_target -name=sldboazu2047.basis.lan:3872 -type=oracle_emd -delete_monitored_targets -async

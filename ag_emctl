@@ -1,0 +1,20 @@
+#!/bin/sh -f
+#++
+#
+#  16-dec-02.15:38:56 vnukal   
+#
+# Copyright (c) 2002, 2019, Oracle and/or its affiliates. All rights reserved.
+#
+#  emctl - control script for state-only agent installs.
+#
+#    MODIFIED   (MM/DD/YY)
+#    mkiran       11/27/11 - 13417393: Pass args via "$@" instead of $*
+#    vnukal       12/16/02 - Creation
+#--
+REMOTE_EMDROOT=/u01/app/oracle/agent/agent_13.5.0.0.0
+export REMOTE_EMDROOT
+REMOTE_EMDROOT_AGHOME=/u01/app/oracle/agent/agent_13.5.0.0.0
+export REMOTE_EMDROOT_AGHOME
+EMSTATE=/u01/app/oracle/agent/agent_inst
+export EMSTATE
+/u01/app/oracle/agent/agent_13.5.0.0.0/bin/emctl "$@"

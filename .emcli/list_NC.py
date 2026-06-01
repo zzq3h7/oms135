@@ -1,0 +1,1 @@
+emcli list_named_credentials

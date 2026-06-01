@@ -1,0 +1,2 @@
+delete from dbnames where pdb='EPGISA32'
+/

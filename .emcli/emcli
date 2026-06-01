@@ -1,0 +1,416 @@
+#!/bin/sh
+
+#------------------------------------------------------------------------------
+# Run an emcli command.
+#------------------------------------------------------------------------------
+
+# Note: the Windows script "emcli.bat" should be kept in sync with this script.
+
+#******************************************************************************
+# FUTURE: Keep these values in sync with the java version that built emcli.
+#
+# Initialize the minimum java version required to run this version of emcli.
+# This java program minimum version must have 2 parts.
+
+# major release number
+JAVA_MIN_VERSION_PART1="1"
+# minor release number
+JAVA_MIN_VERSION_PART2="7"
+#******************************************************************************
+
+# If there was a help option for this wrapper script, this would be the text:
+# ---------------------------------------------------------------------------
+# Description
+# -----------
+#
+# This script runs an emcli verb,
+# passing any user-set options (environment variable EMCLI_OPTS) to java.
+#
+# Java version 1.7 or greater is required.
+#
+# The search directory order to find an acceptable version of java is:
+#   1) EMCLI_JAVA_BINDIR environment variable if it is set
+#   2) JAVA_HOME/bin
+#   3) ORACLE_HOME/jdk/bin
+#   4) list of dirs in environment variable PATH
+#
+# User settable environment variables:
+#   EMCLI_JAVA_BINDIR (read/write)
+#     -- user can set this to try the java program in this directory first
+#     -- This environment variable is always set by this script
+#        to the directory of the java program executed to run emcli.
+#        It may be used internally by the client-side of some emcli verbs
+#        to guarantee that sub-programs use a compatible version of java.
+#   EMCLI_OPTS
+#     -- user can set this space-separated list of additional java options
+#
+# Other environment variables used:
+#   EMCLI_STATE_DIR
+#     -- the emcli setup directory
+#     -- set and used internally by the emcli framework
+#   JAVA_HOME
+#     -- standard environment variable
+#   ORACLE_HOME
+#     -- standard environment variable
+#   PATH
+#     -- standard environment variable
+#
+# Windows Note:
+#   This script works on unix and also when invoked by the shell
+#   in a unix-like (eg. MKS) environment on Windows. 
+#   On Windows in a unix-like environment,
+#   "emcli ..." (which invokes emcli.bat) should work as well as
+#   "sh emcli ..." (which invokes this script).
+#------------------------------------------------------------------------------
+
+# Note: sh script functions must be defined before the main program
+
+#------------------------------------------------------------------------------
+#                  FUNCTION: print_err
+#------------------------------------------------------------------------------
+# Print message to stderr.
+# Do not prefix input message with anything.
+#
+# param arglist: all args are printed as a space-separated list to stderr
+#
+print_err ()
+{
+  echo "$@" 1>&2
+}
+
+#------------------------------------------------------------------------------
+#                  FUNCTION: check_and_set_java
+#------------------------------------------------------------------------------
+# Set global variable JAVA_PROGRAM (unless it is already set)
+# if the input java bindir to try has a java program compatible
+# with the minimum acceptable java version.
+#
+# globals read:
+#   JAVA_FILENAME
+# globals write:
+#   JAVA_PROGRAM
+#
+# param try_java_bindir: a potential java bindir which contains a java program
+# return: none
+#
+check_and_set_java ()
+{
+  try_java_bindir="$1"
+
+  if [ -z "$JAVA_PROGRAM" ]; then
+    # JAVA_PROGRAM is not set
+    if [ ! -z "$try_java_bindir" ]; then
+      # try_java_bindir is set
+
+      test_java="$try_java_bindir/$JAVA_FILENAME"
+      is_java_version_ok "$test_java"
+      if [ $? -eq 1 ]; then
+        JAVA_PROGRAM="$test_java"
+        # global JAVA_PROGRAM has been set
+      fi
+    fi
+  fi
+}
+# end FUNCTION check_and_set_java
+#------------------------------------------------------------------------------
+
+#------------------------------------------------------------------------------
+#                  FUNCTION: is_java_version_ok
+#------------------------------------------------------------------------------
+# Check whether the version of a java program to try is compatible
+# with the minimum acceptable java version. Only the first two parts
+# of the versions are used to determine compatibility.
+#
+# globals read:
+#   JAVA_MIN_VERSION_PART1
+#   JAVA_MIN_VERSION_PART2
+#
+# param try_java: a potential java program pathname
+# return: 1 if the try_java version is greater than or equal to the min version
+#         otherwise 0
+#
+is_java_version_ok ()
+{
+  try_java="$1"
+  
+  if [ ! -r "$try_java" ]; then
+    # this java version not acceptable -- java program does not exist
+    return 0
+  fi
+
+  # check that global variables for minimum java version are set
+  if [ -z "$JAVA_MIN_VERSION_PART1" ]; then
+    print_err "Internal Error: global variable JAVA_MIN_VERSION_PART1 in the emcli script is not set"
+    exit 1 # EXIT script with error
+  fi
+  if [ -z "$JAVA_MIN_VERSION_PART2" ]; then
+    print_err "Internal Error: global variable JAVA_MIN_VERSION_PART2 in the emcli script is not set"
+    exit 1 # EXIT script with error
+  fi
+
+  # example line 1 output from "java -version": java version "1.6.0_07"
+  #
+  # editing pipeline explanation:
+  # # get line 1 only
+  # | head -1
+  # # strip chars from start: non-digits up to first digit
+  # | sed -e 's/^[^0-9]*//'
+  # # strip chars to end: starting at first non-digit-or-dot
+  #       -e 's/[^0-9.].*$//'
+  # # strip ending dot
+  #       -e 's/[.]$//'`
+  #
+  java_version=`"$try_java" -version 2>&1 \
+    | head -1 \
+    | sed -e 's/^[^0-9]*//' \
+          -e 's/[^0-9.].*$//' \
+          -e 's/[.]$//'`
+  #
+  # only need the first two parts of the version for compatibility check
+  #
+  # editing pipeline explanation:
+  # # strip chars to end: starting at first dot
+  # # (if first dot does not exist, strips no chars)
+  # | sed -e 's/[.].*$//'
+  #
+  ver_part1=`echo "$java_version" \
+    | sed -e 's/[.].*$//'`
+  #
+  # editing pipeline explanation:
+  # # strip chars from start: non-dots
+  # # (if first dot does not exist, strips all chars)
+  # | sed -e 's/^[^.]*//' 
+  # # strip leading dot
+  #       -e 's/^[.]//'
+  # # strip chars to end: starting at first remaining dot
+  #       -e 's/[.].*$//'`
+  #
+  ver_part2=`echo "$java_version" \
+    | sed -e 's/^[^.]*//' \
+          -e 's/^[.]//' \
+          -e 's/[.].*$//'`
+
+  if [ -z "$ver_part1" ]; then
+    # this java version not acceptable -- must have at least 1 numeric part
+    return 0
+  fi
+  if [ -z "$ver_part2" ]; then
+    # this java version not acceptable -- must have at least 2 numeric parts
+    return 0
+  fi
+
+  # compare just the first two parts of each version to check compatibility
+
+  if [ "$ver_part1" -lt "$JAVA_MIN_VERSION_PART1" ]; then
+    # this java version not acceptable -- version less than minimum
+    return 0
+  fi
+  if [ "$ver_part1" -gt "$JAVA_MIN_VERSION_PART1" ]; then
+    # java program version is ok -- version greater than minimum
+    return 1
+  fi
+  # assert: "$ver_part1" -eq "$JAVA_MIN_VERSION_PART1"
+
+  if [ "$ver_part2" -lt "$JAVA_MIN_VERSION_PART2" ]; then
+    # this java version not acceptable -- version less than minimum
+    return 0
+  fi
+  # assert: "$ver_part2" -ge "$JAVA_MIN_VERSION_PART2"
+
+  # java program version is ok -- version greater than or equal to minimum
+  return 1
+}
+# end FUNCTION is_java_version_ok
+#------------------------------------------------------------------------------
+
+#------------------------------------------------------------------------------
+#------------------------------------------------------------------------------
+#                  MAIN PROGRAM
+#------------------------------------------------------------------------------
+#
+# environment variables used:
+#   EMCLI_JAVA_BINDIR  (read/write, user-settable)
+#   EMCLI_OPTS         (read, user-settable)
+#   EMCLI_STATE_DIR    (read, internal-only)
+#   JAVA_HOME          (read)
+#   ORACLE_HOME        (read)
+#   PATH               (read)
+#
+# global variables used by functions:
+#   JAVA_FILENAME           (read)
+#   JAVA_MIN_VERSION_PART1  (read)
+#   JAVA_MIN_VERSION_PART2  (read)
+#   JAVA_PROGRAM            (read/write)
+
+#---------------------------------------
+# set java_min_version
+#   to the display form of the minimum java version
+
+# used in messages
+java_min_version="$JAVA_MIN_VERSION_PART1.$JAVA_MIN_VERSION_PART2"
+
+#---------------------------------------
+# set is_windows
+#   to "1" if OS is Windows
+#   to "" if OS is unix
+# set JAVA_FILENAME
+#   to the java executable filename for this platform
+
+# note: "uname -s" works for all unix platforms
+# (as well as for the Windows MKS environment)
+#
+os_name=`uname -s 2>/dev/null`
+if [ "$os_name" = "Windows_NT" ]; then
+  is_windows="1"
+else
+  is_windows=""
+fi
+
+# determine java executable filename for this OS
+if [ ! -z "$is_windows" ]; then
+  JAVA_FILENAME="java.exe"
+else
+  JAVA_FILENAME="java"
+fi
+
+EMCLI_DIR=`dirname "$0"`
+
+ if [ -f "$EMCLI_DIR/../install/scripts/installenv.sh" ]; then
+    OracleHome="$EMCLI_DIR/.."
+ fi;
+
+#------------------------------------------------------------------------------
+# set JAVA_PROGRAM
+#   to the java program that this script invokes to run the emcli verb
+
+# Search a list of locations for the first directory
+# with a java program of version java_min_version or greater.
+#
+# The search directory order to find an acceptable version of java is:
+#   1) EMCLI_JAVA_BINDIR environment variable if it is set
+#   2) JAVA_HOME/bin
+#   3) ORACLE_HOME/jdk/bin
+#   4) list of dirs in environment variable PATH
+
+JAVA_PROGRAM=""
+if [ -z "$JAVA_PROGRAM" ]; then
+  # JAVA_PROGRAM is not set
+  if [ ! -z "$EMCLI_JAVA_BINDIR" ]; then
+    # EMCLI_JAVA_BINDIR is set
+    check_and_set_java "$EMCLI_JAVA_BINDIR"
+  fi
+fi
+if [ -z "$JAVA_PROGRAM" ]; then
+  # JAVA_PROGRAM is not set
+  if [ ! -z "$JAVA_HOME" ]; then
+    # JAVA_HOME is set
+    check_and_set_java "$JAVA_HOME/bin"
+  fi
+fi
+if [ -z "$JAVA_PROGRAM" ]; then
+  # JAVA_PROGRAM is not set
+  if [ ! -z "$OracleHome" ]; then
+    # ORACLE_HOME is set
+    if [ -f "$OracleHome/install/scripts/installenv.sh" ]; then
+       . "$OracleHome/install/scripts/installenv.sh"
+       check_and_set_java "$JAVA_HOME/bin"
+    fi
+  fi
+fi
+
+if [ -z "$JAVA_PROGRAM" ]; then
+  # JAVA_PROGRAM is not set
+  if [ ! -z "$PATH" ]; then
+    # PATH is set
+
+    # loop through all dirs in the PATH environment variable
+    # (use magic parse technique to preserve spaces in paths)
+    #
+    oldIFS="$IFS"
+    IFS=":"
+    # must not quote $PATH
+    for dir in $PATH; do
+      check_and_set_java "$dir"
+      if [ ! -z "$JAVA_PROGRAM" ]; then
+        # JAVA_PROGRAM is set
+        break # LEAVE for loop
+      fi
+    done
+    IFS="$oldIFS"
+  fi
+fi
+if [ -z "$JAVA_PROGRAM" ]; then
+  # cannot find an acceptable java version to run the emcli verbs
+
+  # friendly user message (no "Error" prefix)
+  #
+  print_err "Unable to find a java program of version \"$java_min_version\" or greater for execution."
+  print_err "Set the JAVA_HOME environment variable to a java \"$java_min_version\" or greater home."
+  exit 1 # EXIT script with error
+fi
+
+#------------------------------------------------------------------------------
+# set environment variable EMCLI_JAVA_BINDIR
+#   to the directory containing JAVA_PROGRAM
+#   -- EMCLI_JAVA_BINDIR is used by the client-side of some emcli verbs
+#      to guarantee that sub-programs use a compatible version of java
+
+# override any previous value
+EMCLI_JAVA_BINDIR=`dirname "$JAVA_PROGRAM"`
+export EMCLI_JAVA_BINDIR
+
+#------------------------------------------------------------------------------
+# run the emcli verb
+
+# directory containing this emcli script
+EMCLI_DIR=`dirname "$0"`
+
+# main emcli jar
+EMCLI_JAR="$EMCLI_DIR"/emCLI.jar
+#EMCORE_EMCLI_JAR="$OracleHome"/sysman/jlib/emCLI.jar
+# if [ ! -z "$OracleHome" ]; then
+#     if [ -f "$EMCORE_EMCLI_JAR" ]; then
+#          EMCLI_JAR="$EMCORE_EMCLI_JAR"
+#     fi
+#fi
+
+# jar needed when specifying an EM SSO Username for "emcli setup ..."
+emcli_sso_jar="$EMCLI_DIR"/http_client.jar
+
+# emcli classpath
+EMCLI_CLASSPATH="$emcli_sso_jar"
+
+# implementation notes:
+# -- user environment variable $EMCLI_OPTS may represent several options
+#    or it may not be defined at all, so it must not be quoted in this usage;
+#    normally shell variables are quoted when their value may contain a space
+
+# run the emcli verb, passing any user-set options $EMCLI_OPTS to java
+#
+# specify a large maximum heap size (-Xmx option) 
+# for mp verbs which put things into memory temporarily
+#
+if [ ! -z "$is_windows" ]; then
+  # on Windows in unix-like environment
+
+  EMCLI_USER="$USERDOMAIN\\$USERNAME"
+
+  # overriding the System property "user.name" is necessary on Windows
+  #
+  exec "$JAVA_PROGRAM" -Dhttps.protocols="TLSv1,TLSv1.1,TLSv1.2" -Duser.name="$EMCLI_USER" -Demcli.dir="$EMCLI_DIR"  -DoracleHome="$OracleHome" -Djava.class.path="$EMCLI_CLASSPATH" -Demcli.state.dir="$EMCLI_STATE_DIR" -Xmx512m $EMCLI_OPTS -jar "$EMCLI_JAR" "$@"
+
+else
+  # on unix
+
+  # overriding the System property "user.name" is not needed on unix though
+  # this would work for all unix-like platforms:
+  #     EMCLI_USER=`id -un 2>/dev/null`
+  # (for now, exact legacy behavior is maintained by not specifying user.name)
+  #
+  exec "$JAVA_PROGRAM" -Dhttps.protocols="TLSv1,TLSv1.1,TLSv1.2" -Demcli.dir="$EMCLI_DIR"  -DoracleHome="$OracleHome" -Djava.class.path="$EMCLI_CLASSPATH" -Demcli.state.dir="$EMCLI_STATE_DIR" -Xmx512m $EMCLI_OPTS -jar "$EMCLI_JAR" "$@"
+fi
+
+# end MAIN PROGRAM
+#------------------------------------------------------------------------------
+#------------------------------------------------------------------------------
+
